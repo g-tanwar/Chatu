@@ -20,14 +20,16 @@ const useBlockStatus = (id: string) => {
         setIsPending(false);
     }, [user?.id, id]);
 
-    const addBlock = () => {
-        setBlocked(user?.id!, id, true);
-        setIsBlocked(true);
+    const addBlock = async () => {
+        const result = await setBlocked(user?.id!, id, true);
+        if (String(result?.statusCode) === '200') setIsBlocked(true);
+        return result;
     };
 
-    const removeBlock = () => {
-        setBlocked(user?.id!, id, false);
-        setIsBlocked(false);
+    const removeBlock = async () => {
+        const result = await setBlocked(user?.id!, id, false);
+        if (String(result?.statusCode) === '200') setIsBlocked(false);
+        return result;
     }
 
     return { isPending, isBlocked, addBlock, removeBlock };

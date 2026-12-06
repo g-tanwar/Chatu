@@ -7,15 +7,18 @@ export class Channel extends Model {
   @Column(DataType.UUID)
   public id: string;
 
+  @Default([])
   @Column(DataType.ARRAY(DataType.UUID))
   public participants: string[];
 
+  @Default([])
   @Column(DataType.ARRAY(DataType.UUID))
   public admins: string[];
 
   @Column(DataType.STRING)
   public description: string;
 
+  @Default([])
   @Column(DataType.ARRAY(DataType.UUID))
   public messages: string[];
 

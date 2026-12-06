@@ -10,15 +10,16 @@ import { UserModule } from './user/user.module';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: '.env'
+    }),
     AuthModule,
     UserModule,
     ChannelModule,
-    MessageModule,
-    ConfigModule.forRoot({
-      envFilePath: '.env'
-    }),
+    MessageModule
   ],
   controllers: [AppController, AuthController],
-  providers:[AppService]
+  providers: [AppService]
 })
 export class AppModule {}

@@ -10,6 +10,7 @@ import { RootState } from '../../../redux/store';
 import { createChannel } from '../../../services/channelService';
 import { uploadUserImage } from '../../../services/userService';
 import { setRefresh } from '../../../redux/features/channelSlice';
+import { resultMessage } from '../../../utils/apiResult';
 import { NO_AVATAR_CHANNEL } from '../../../utils/constants';
 
 
@@ -56,7 +57,7 @@ const ChannelForm = () => {
             });
         }
 
-        toast.error(message, {
+        toast.error(resultMessage({ message }, 'Could not create the channel.'), {
             duration: 3000,
             position: 'bottom-center',
             style: {

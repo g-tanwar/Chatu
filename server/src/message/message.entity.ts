@@ -14,14 +14,14 @@ import { User } from 'src/user/user.entity';
 @Table({ updatedAt: false })
 export class Message extends Model {
   @PrimaryKey
-  @Default(DataType.UUIDV1())
+  @Default(DataType.UUIDV4)
   @Column(DataType.UUID)
   public id: string;
 
   @ForeignKey(() => Channel)
   @Column(DataType.UUID)
   public channelId: string;
-  
+
   @BelongsTo(() => Channel)
   public channel: Channel;
 
@@ -35,6 +35,7 @@ export class Message extends Model {
   @Column(DataType.STRING)
   public text: string;
 
+  @Default([])
   @Column(DataType.ARRAY(DataType.STRING))
   public images: string[];
 }

@@ -1,5 +1,5 @@
 import { FC } from 'react'
-import { toast, Toaster } from 'react-hot-toast';
+import { Toaster } from 'react-hot-toast';
 import { BiBlock } from 'react-icons/bi';
 import { IoPersonAdd, IoPersonRemove } from 'react-icons/io5';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
@@ -10,6 +10,7 @@ import useBlockStatus from '../../../hooks/useBlockStatus';
 import useFriendStatus from '../../../hooks/useFriendStatus';
 import { RootState } from '../../../redux/store';
 import { setRequest } from '../../../services/userService';
+import { toastApi } from '../../../utils/apiResult';
 
 type Props = {
     user: User;
@@ -23,39 +24,13 @@ const Box: FC<Props> = ({ user }) => {
     const { isBlocked, addBlock, removeBlock } = useBlockStatus(user.id);
 
     const handleRequest = async () => {
-        const { statusCode } = await setRequest(currentUser?.id!, user.id, true);
-
-        if (statusCode === '200') {
-            return toast.success('Request sent successfully.', {
-                duration: 3000,
-                position: 'bottom-center',
-                style: {
-                    backgroundColor: '#353535',
-                    color: '#fff'
-                }
-            });
-        }
-
-        toast.error(`You already sent a request to ${user.username}.`, {
-            duration: 3000,
-            position: 'bottom-center',
-            style: {
-                backgroundColor: '#353535',
-                color: '#fff'
-            }
-        });
+        const result = await setRequest(currentUser?.id!, user.id, true);
+        toastApi(result, 'Request sent successfully.');
     }
 
-    const handleBlock = () => {
-        addBlock();
-        toast.success('User blocked successfully.', {
-            duration: 3000,
-            position: 'bottom-center',
-            style: {
-                backgroundColor: '#353535',
-                color: '#fff'
-            }
-        });
+    const handleBlock = async () => {
+        const result = await addBlock();
+        toastApi(result, 'User blocked successfully.');
     }
 
     return (

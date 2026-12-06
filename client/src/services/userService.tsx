@@ -8,13 +8,21 @@ export const getUser = async (id: string) => {
 };
 
 export const getUsersBySearch = async (search: string) => {
-    const { data } = await axiosWithAuth.get(`/users/?search=${search}`);
-    return data;
+    try {
+        const { data } = await axiosWithAuth.get(`/users/?search=${search}`);
+        return data;
+    } catch (error: any) {
+        return error.response?.data || { users: [], message: 'Something went wrong.' };
+    }
 }
 
 export const updateUser = async (id: string, user: any) => {
-    const { data } = await axiosWithAuth.put(`/users/${id}`, user);
-    return data;
+    try {
+        const { data } = await axiosWithAuth.put(`/users/${id}`, user);
+        return data;
+    } catch (error: any) {
+        return error.response?.data || { statusCode: '500', message: 'Something went wrong.' };
+    }
 };
 
 // IMAGES
@@ -47,11 +55,15 @@ export const getFriends = async (id: string) => {
 }
 
 export const setFriend = async (id: string, otherId: string, status: boolean) => {
-    const { data } = await axiosWithAuth.put(`/users/${id}/friend`, {
-        otherId,
-        status
-    });
-    return data;
+    try {
+        const { data } = await axiosWithAuth.put(`/users/${id}/friend`, {
+            otherId,
+            status
+        });
+        return data;
+    } catch (error: any) {
+        return error.response?.data || { statusCode: '500', message: 'Something went wrong.' };
+    }
 }
 
 export const checkFriend = async (userId: string, id: string) => {
@@ -70,11 +82,15 @@ export const getRequests = async (id: string) => {
 }
 
 export const setRequest = async (id: string, otherId: string, status: boolean) => {
-    const { data } = await axiosWithAuth.put(`/users/${id}/request`, {
-        otherId,
-        status
-    });
-    return data;
+    try {
+        const { data } = await axiosWithAuth.put(`/users/${id}/request`, {
+            otherId,
+            status
+        });
+        return data;
+    } catch (error: any) {
+        return error.response?.data || { statusCode: '500', message: 'Something went wrong.' };
+    }
 }
 
 // BLOCK
@@ -84,11 +100,15 @@ export const getBlocked = async (id: string) => {
 }
 
 export const setBlocked = async (id: string, otherId: string, status: boolean) => {
-    const { data } = await axiosWithAuth.put(`/users/${id}/block`, {
-        otherId,
-        status
-    });
-    return data;
+    try {
+        const { data } = await axiosWithAuth.put(`/users/${id}/block`, {
+            otherId,
+            status
+        });
+        return data;
+    } catch (error: any) {
+        return error.response?.data || { statusCode: '500', message: 'Something went wrong.' };
+    }
 }
 
 export const checkBlock = async (userId: string, id: string) => {

@@ -1,82 +1,52 @@
-https://user-images.githubusercontent.com/102798814/233078629-7e05c3bc-4f77-405a-ba2a-1bb9735064ea.mp4
+# Threadly
 
-# Full Stack Chat App
+Threadly is a full-stack chat app. Sign in, add friends, and talk in a private chat or a group channel. Messages and typing indicators go over Socket.IO. Images upload to Cloudinary.
 
-This is a full stack chat application. You can chat privately or in a group and send images if you wish.
+## Stack
 
-## :bulb: Features
+- React, Redux Toolkit, and Tailwind in `client/`
+- NestJS, JWT, and Socket.IO in `server/`
+- PostgreSQL with Sequelize
 
-- Dark Theme
-- Responsive UI
-- JWT Authentication
-- Private or Group Chat
-- Sending Text and Image
-- Creating Profile
-- Adding Friend or Blocking
+## Local setup
 
-## :hammer_and_wrench: Built With
+PostgreSQL needs to be running, with a database that matches `DB_NAME`.
 
-- [Typescript](https://www.typescriptlang.org/) - Main Language
-- [React](https://reactjs.org/) - JavaScript library for UI
-- [Redux](https://redux-toolkit.js.org/) - Global State Management
-- [Nest.js](https://nestjs.com/) - Node.js Framework
-- [Socket.IO](https://socket.io/) - Web Socket
-- [TailwindCSS](https://tailwindcss.com/) - CSS Framework
-- [PostgreSQL](https://www.postgresql.org/) - SQL Database
-- [Sequelize](https://sequelize.org/) - Database ORM
-- [React Icons](https://react-icons.github.io/react-icons/) - Icon Library
-- [Moment](https://momentjs.com/) - Date Formatting
-- [Bcrypt](https://www.npmjs.com/package/bcryptjs) - Encryption
-- [JS Cookie](https://www.npmjs.com/package/js-cookie) - Cookie
-- [Cloudinary](https://www.cloudinary.com/) - Image Storage
+```bash
+cp server/.env.example server/.env
+cp client/.env.example client/.env
+```
 
-## :camera_flash: Screenshots
+Edit `server/.env` and set `JWT_SECRET` to a long random string. Set the `DB_*` values to your local Postgres user, password, and database. Leave `DB_SSL=false` for a local server. `DB_SYNC=true` creates the tables on startup. Turn it off after the schema exists.
 
-![link-1](https://user-images.githubusercontent.com/102798814/233103039-a41780e7-626e-494d-9635-8beff847fc09.jpg)
-![link-2](https://user-images.githubusercontent.com/102798814/233103081-21e6c983-46b7-4ada-9d5d-c9ba27e2a06b.jpg)
-![link-3](https://user-images.githubusercontent.com/102798814/233103106-a5b94bcc-b929-44be-8e4b-26e519fdb170.jpg)
-![link-4](https://user-images.githubusercontent.com/102798814/233103121-8688e9f4-e8ea-43ce-b0a8-933d8c27c5d5.jpg)         
-![link-8](https://user-images.githubusercontent.com/102798814/233111498-cc7e5c85-ee6e-4875-b4d4-f48ef5662b4f.jpg)
+In `client/.env`, set `REACT_APP_CLOUD_NAME` and `REACT_APP_UPLOAD_PRESET` if you want image uploads. `REACT_APP_API_BASE_URL` should be the API origin, usually `http://localhost:5001`.
 
-## :triangular_flag_on_post: Getting Started
+Install and run the API:
 
-First of all you need to clone the repository and install the dependencies
-
-```shell
-
-git clone https://github.com/ahmedsemih/fullstack-chat-app.git
-cd client
-npm install
-cd ..
+```bash
 cd server
 npm install
-
-```
-
-After doing this you must assign the following environment variables
-
-```shell
-
---- CLIENT ---
-REACT_APP_API_BASE_URL
-REACT_APP_CLOUD_NAME
-REACT_APP_UPLOAD_PRESET
-
---- SERVER ---
-DB_PASSWORD
-CLIENT_BASE_URL
-JWT_SECRET
-
-```
-
-And run dev servers for both
-
-```shell
-
---- CLIENT ---
-npm start
-
---- SERVER ---
 npm run start:dev
-
 ```
+
+The API listens on `PORT`, which defaults to 5001.
+
+In a second terminal:
+
+```bash
+cd client
+npm install
+npm start
+```
+
+The React app opens on `http://localhost:3000`. `CLIENT_BASE_URL` must be that origin, because the API only allows that origin for HTTP and Socket.IO.
+
+## Tests
+
+From `server/`:
+
+```bash
+npm test
+```
+
+The suite checks that one user cannot update another, that user search does not request the password column, and that a socket message is sent only to its channel room.

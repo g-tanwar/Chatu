@@ -1,5 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
-import { Delete, Put } from '@nestjs/common/decorators';
+import { Body, Controller, Delete, ForbiddenException, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { ChannelService } from './channel.service';
 import { ChannelDto } from './dto/create-channel-dto';
@@ -8,36 +7,40 @@ import { ChannelDto } from './dto/create-channel-dto';
 export class ChannelController {
   constructor(private channelService: ChannelService) {}
 
-  @Get(':id')
-  async getChannel(@Param('id') id: string) {
-    const channel = await this.channelService.getChannel(id);
-    return channel;
+  @UseGuards(JwtAuthGuard)
+  @Get('user/:userId')
+  async getChannelByUserId(@Param('userId') userId: string, @Req() req) {
+    if (req.user.id !== userId) {
+      throw new ForbiddenException('You can only list your own channels.');
+    }
+    return this.channelService.getChannelsByUser(userId);
   }
 
-  @Get('user/:userId')
-  async getChannelByUserId(@Param('userId') userId: string) {
-    const channels = await this.channelService.getChannelsByUser(userId);
-    return channels;
+  @UseGuards(JwtAuthGuard)
+  @Get(':id')
+  async getChannel(@Param('id') id: string, @Req() req) {
+    const allowed = await this.channelService.isParticipant(id, req.user.id);
+    if (!allowed) {
+      throw new ForbiddenException('You are not a participant.');
+    }
+    return this.channelService.getChannel(id);
   }
 
   @UseGuards(JwtAuthGuard)
   @Post('')
-  async createChannel(@Body() body: ChannelDto) {
-    const result = await this.channelService.createChannel(body);
-    return result;
+  async createChannel(@Body() body: ChannelDto, @Req() req) {
+    return this.channelService.createChannel(req.user.id, body);
   }
 
   @UseGuards(JwtAuthGuard)
   @Put(':id')
-  async updateChannel(@Param('id') id: string, @Body() body) {
-    const result = await this.channelService.updateChannel({ id, channel: body });
-    return result;
+  async updateChannel(@Param('id') id: string, @Body() body: ChannelDto, @Req() req) {
+    return this.channelService.updateChannel(req.user.id, id, body);
   }
 
   @UseGuards(JwtAuthGuard)
   @Delete(':id')
-  async deleteChannel(@Param('id') id: string) {
-    const result = await this.channelService.deleteChannel(id);
-    return result;
+  async deleteChannel(@Param('id') id: string, @Req() req) {
+    return this.channelService.deleteChannel(req.user.id, id);
   }
 }

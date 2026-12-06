@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { toast, Toaster } from 'react-hot-toast';
+import { Toaster } from 'react-hot-toast';
 import { AiFillStar } from 'react-icons/ai';
 import { BiBlock } from 'react-icons/bi';
 import { IoPersonAdd, IoPersonRemove } from 'react-icons/io5';
@@ -11,6 +11,7 @@ import useBlockStatus from '../../../hooks/useBlockStatus';
 import useFriendStatus from '../../../hooks/useFriendStatus';
 import { RootState } from '../../../redux/store';
 import { setRequest } from '../../../services/userService';
+import { toastApi } from '../../../utils/apiResult';
 
 type Props = {
   participant: User;
@@ -23,39 +24,23 @@ const Participant: FC<Props> = ({ participant, isAdmin }) => {
   const { isBlocked, isPending, addBlock, removeBlock } = useBlockStatus(participant.id);
 
   const handleRequest = async () => {
-    const { statusCode } = await setRequest(user?.id!, participant?.id, true);
-
-    if (statusCode === '200') {
-      return toast.success('Request sent successfully.', {
-        duration: 3000,
-        position: 'bottom-center',
-        style: {
-          backgroundColor: '#353535',
-          color: '#fff'
-        }
-      });
-    }
-
-    toast.error(`You already sent a request to ${participant?.username}.`, {
-      duration: 3000,
-      position: 'bottom-center',
-      style: {
-        backgroundColor: '#353535',
-        color: '#fff'
-      }
-    });
+    const result = await setRequest(user?.id!, participant?.id, true);
+    toastApi(result, 'Request sent successfully.');
   }
 
-  const handleBlock = () => {
-    addBlock();
-    toast.success('User blocked successfully.', {
-      duration: 3000,
-      position: 'bottom-center',
-      style: {
-        backgroundColor: '#353535',
-        color: '#fff'
-      }
-    });
+  const handleRemove = async () => {
+    const result = await removeFriend();
+    toastApi(result, 'Friend removed successfully.');
+  }
+
+  const handleBlock = async () => {
+    const result = await addBlock();
+    toastApi(result, 'User blocked successfully.');
+  }
+
+  const handleUnblock = async () => {
+    const result = await removeBlock();
+    toastApi(result, 'User unblocked successfully.');
   }
 
   return (
@@ -76,7 +61,7 @@ const Participant: FC<Props> = ({ participant, isAdmin }) => {
                 Icon={IoPersonRemove}
                 text='Remove'
                 type='button'
-                handleClick={removeFriend}
+                handleClick={handleRemove}
                 isTextCanClosed
                 isPending={isPending}
               />
@@ -100,7 +85,7 @@ const Participant: FC<Props> = ({ participant, isAdmin }) => {
                 Icon={BiBlock}
                 text='Unblock'
                 type="button"
-                handleClick={removeBlock}
+                handleClick={handleUnblock}
                 isPending={isPending}
               />
               :

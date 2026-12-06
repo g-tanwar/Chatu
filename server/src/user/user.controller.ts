@@ -1,6 +1,10 @@
-import { Body, Controller, Get, Param, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Put, Req, UseGuards } from '@nestjs/common';
 import { Query } from '@nestjs/common/decorators';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { assertSelf } from 'src/auth/assert-self';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { RelationDto } from './dto/relation.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import { UserService } from './user.service';
 
 @Controller('users')
@@ -13,6 +17,7 @@ export class UserController {
     return { user };
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get('')
   async getUsersBySearch(@Query('search') search: string) {
     const users = await this.userService.findBySearch(search);
@@ -21,50 +26,56 @@ export class UserController {
 
   @UseGuards(JwtAuthGuard)
   @Put(':id')
-  async updateUser(@Param('id') id: string, @Body() body) {
-    await this.userService.updateUser({ id, ...body });
-    return {
-      statusCode: '200',
-      message: 'User updated successfully.'
-    };
+  async updateUser(@Param('id') id: string, @Body() body: UpdateUserDto, @Req() req) {
+    assertSelf(req.user.id, id);
+    return this.userService.updateUser(id, body);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Put(':id/password')
+  async changePassword(@Param('id') id: string, @Body() body: ChangePasswordDto, @Req() req) {
+    assertSelf(req.user.id, id);
+    return this.userService.changePassword(id, body.currentPassword, body.newPassword);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get(':id/request')
-  async getRequest(@Param('id') id: string) {
-    const result = await this.userService.getRequests({ id });
-    return result;
+  async getRequest(@Param('id') id: string, @Req() req) {
+    assertSelf(req.user.id, id);
+    return this.userService.getRequests({ id });
   }
 
   @UseGuards(JwtAuthGuard)
   @Put(':id/request')
-  async setRequest(@Param('id') id: string, @Body() body) {
-    const result = await this.userService.setRequest({ id, ...body });
-    return result;
+  async setRequest(@Param('id') id: string, @Body() body: RelationDto, @Req() req) {
+    assertSelf(req.user.id, id);
+    return this.userService.setRequest({ id, ...body });
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get(':id/friend')
   async getFriends(@Param('id') id: string) {
-    const result = await this.userService.getFriends({ id });
-    return result;
+    return this.userService.getFriends({ id });
   }
 
   @UseGuards(JwtAuthGuard)
   @Put(':id/friend')
-  async setFriend(@Param('id') id: string, @Body() body) {
-    const result = await this.userService.setFriend({ id, ...body });
-    return result;
+  async setFriend(@Param('id') id: string, @Body() body: RelationDto, @Req() req) {
+    assertSelf(req.user.id, id);
+    return this.userService.setFriend({ id, ...body });
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get(':id/block')
-  async getBlocked(@Param('id') id: string) {
-    const result = await this.userService.getBlocked({ id });
-    return result;
+  async getBlocked(@Param('id') id: string, @Req() req) {
+    assertSelf(req.user.id, id);
+    return this.userService.getBlocked({ id });
   }
 
   @UseGuards(JwtAuthGuard)
   @Put(':id/block')
-  async setBlocked(@Param('id') id: string, @Body() body) {
-    const result = await this.userService.setBlocked({ id, ...body });
-    return result;
+  async setBlocked(@Param('id') id: string, @Body() body: RelationDto, @Req() req) {
+    assertSelf(req.user.id, id);
+    return this.userService.setBlocked({ id, ...body });
   }
 }

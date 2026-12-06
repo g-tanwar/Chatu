@@ -6,8 +6,12 @@ export const getMessage = async (id: string) => {
 }
 
 export const getMessagesByChannel = async (channelId:string) => {
-    const { data } = await axiosWithAuth.get(`/messages/channel/${channelId}`);
-    return data;
+    try {
+        const { data } = await axiosWithAuth.get(`/messages/channel/${channelId}`);
+        return data;
+    } catch (error: any) {
+        return error.response?.data || [];
+    }
 }
 
 export const createMessage = async (message: Message) => {

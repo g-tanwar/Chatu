@@ -1,40 +1,48 @@
-import { Injectable } from '@nestjs/common';
-import { NotFoundException } from '@nestjs/common/exceptions';
-import sequelize from 'sequelize';
+import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Op } from 'sequelize';
+import * as bcrypt from 'bcryptjs';
+import { appendUuid, removeUuid } from 'src/utils/array-column';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './user.entity';
+
+const publicAttributes = { exclude: ['password'] };
 
 @Injectable()
 export class UserService {
-  async findByEmail(email: string): Promise<User | undefined> {
-    const user = await User.findOne({ where: { email } });
-    return user;
+  async findByEmail(email: string): Promise<User | null> {
+    return User.scope('withPassword').findOne({ where: { email } });
   }
 
-  async findById(id: string): Promise<User | undefined> {
-    const user = await User.findByPk(id, { attributes: { exclude: ['password'] } });
-    return user;
+  async findById(id: string): Promise<User | null> {
+    return User.findByPk(id, { attributes: publicAttributes });
   }
 
-  async findBySearch(search: string): Promise<any> {
-    const users = await User.findAll({ where: { username: { [Op.iLike]: `%${search}%` } } });
-    return users;
+  async findBySearch(search: string): Promise<User[]> {
+    return User.findAll({
+      where: { username: { [Op.iLike]: `%${search ?? ''}%` } },
+      attributes: publicAttributes
+    });
   }
 
-  async createUser({ email, username, password }: CreateUserDto): Promise<any> {
-    const user = await User.create({
+  async createUser({ email, username, password }: CreateUserDto): Promise<User> {
+    return User.create({
       email,
       username,
-      password
+      password,
+      friends: [],
+      blocked: [],
+      requests: []
     });
-    return user;
   }
 
-  async updateUser(user: any): Promise<any> {
+  async updateUser(id: string, fields: UpdateUserDto) {
     try {
-      const updatedUser = await User.update(user, { where: { id: user.id } });
-      return updatedUser;
+      await User.update(fields, { where: { id } });
+      return {
+        statusCode: '200',
+        message: 'User updated successfully.'
+      };
     } catch {
       return {
         statusCode: '409',
@@ -43,73 +51,93 @@ export class UserService {
     }
   }
 
+  async changePassword(id: string, currentPassword: string, newPassword: string) {
+    const user = await User.scope('withPassword').findByPk(id);
+    if (!user) throw new NotFoundException('User not found.');
+
+    const same = await bcrypt.compare(currentPassword, user.getDataValue('password'));
+    if (!same) throw new UnauthorizedException('Current password is wrong.');
+
+    const salt = await bcrypt.genSalt(10);
+    const hashed = await bcrypt.hash(newPassword, salt);
+    await User.update({ password: hashed }, { where: { id } });
+
+    return {
+      statusCode: '200',
+      message: 'Password updated successfully.'
+    };
+  }
+
+  private async usersByIds(ids: string[] | null | undefined) {
+    const clean = (ids ?? []).filter(Boolean);
+    if (!clean.length) return [];
+
+    const users = await User.findAll({
+      where: { id: { [Op.in]: clean } },
+      attributes: publicAttributes
+    });
+    const byId = new Map(users.map((user) => [user.id, user]));
+    return clean.map((id) => byId.get(id)).filter((user): user is User => !!user);
+  }
+
   async getFriends({ id }) {
-    try {
-      const friends: User[] = [];
-
-      const friendIds = (await User.findByPk(id)).friends;
-
-      for (let i = 0; i < friendIds.length; i++) {
-        const user = await User.findByPk(friendIds[i]);
-        friends.push(user);
-      }
-
-      return {
-        statusCode: '200',
-        friends
-      };
-    } catch (error) {
-      return {
-        statusCode: '404',
-        message: 'Friends not found.'
-      };
+    const user = await User.findByPk(id);
+    if (!user) {
+      return { statusCode: '404', message: 'Friends not found.' };
     }
+
+    return {
+      statusCode: '200',
+      friends: await this.usersByIds(user.friends)
+    };
   }
 
   async setFriend({ id, otherId, status }) {
     const firstUser = await this.findById(id);
     const secondUser = await this.findById(otherId);
 
-    // Check if user exists
     if (!firstUser || !secondUser) throw new NotFoundException('User not found.');
 
-    // Check if user is blocked
     if (
-      (firstUser.blocked && firstUser.blocked.includes(otherId)) ||
-      (secondUser.blocked && secondUser.blocked.includes(id))
-    )
+      (firstUser.blocked ?? []).includes(otherId) ||
+      (secondUser.blocked ?? []).includes(id)
+    ) {
       return {
-        status: '406',
+        statusCode: '406',
         message: 'You cannot do this. You are blocked.'
       };
+    }
 
-    // Check if users are friends
-    if (status && firstUser.friends && firstUser.friends.includes(otherId))
+    if (status && (firstUser.friends ?? []).includes(otherId)) {
       return {
         statusCode: '409',
         message: 'You are already friend.'
       };
+    }
 
     if (status) {
-      this.setRequest({ id:otherId, otherId:id, status: false });
-
-      User.update(
-        { friends: sequelize.fn('array_append', sequelize.col('friends'), otherId) },
-        { where: { id } }
-      );
-      User.update(
-        { friends: sequelize.fn('array_append', sequelize.col('friends'), id) },
-        { where: { id: otherId } }
-      );
+      await this.setRequest({ id: otherId, otherId: id, status: false });
+      await User.sequelize.transaction(async (transaction) => {
+        await User.update(
+          { friends: appendUuid('friends', otherId) },
+          { where: { id }, transaction }
+        );
+        await User.update(
+          { friends: appendUuid('friends', id) },
+          { where: { id: otherId }, transaction }
+        );
+      });
     } else {
-      User.update(
-        { friends: sequelize.fn('array_remove', sequelize.col('friends'), otherId) },
-        { where: { id } }
-      );
-      User.update(
-        { friends: sequelize.fn('array_remove', sequelize.col('friends'), id) },
-        { where: { id: otherId } }
-      );
+      await User.sequelize.transaction(async (transaction) => {
+        await User.update(
+          { friends: removeUuid('friends', otherId) },
+          { where: { id }, transaction }
+        );
+        await User.update(
+          { friends: removeUuid('friends', id) },
+          { where: { id: otherId }, transaction }
+        );
+      });
     }
 
     return {
@@ -119,65 +147,55 @@ export class UserService {
   }
 
   async getRequests({ id }) {
-    try {
-      const requests: User[] = [];
-      const requestIds = (await User.findByPk(id)).requests;
-
-      for (let i = 0; i < requestIds.length; i++) {
-        const user = await User.findByPk(requestIds[i]);
-        requests.push(user);
-      }
-
-      return {
-        statusCode: '200',
-        requests
-      };
-    } catch {
-      return {
-        statusCode: '404',
-        message: 'Requests not found.'
-      };
+    const user = await User.findByPk(id);
+    if (!user) {
+      return { statusCode: '404', message: 'Requests not found.' };
     }
+
+    return {
+      statusCode: '200',
+      requests: await this.usersByIds(user.requests)
+    };
   }
 
   async setRequest({ id, otherId, status }) {
     const firstUser = await this.findById(id);
     const secondUser = await this.findById(otherId);
 
-    // Check if user exists
     if (!firstUser || !secondUser) throw new NotFoundException('User not found.');
 
-    // Check if user is blocked
     if (
-      (firstUser.blocked && firstUser.blocked.includes(otherId)) ||
-      (secondUser.blocked && secondUser.blocked.includes(id))
-    )
+      (firstUser.blocked ?? []).includes(otherId) ||
+      (secondUser.blocked ?? []).includes(id)
+    ) {
       return {
-        status: '406',
+        statusCode: '406',
         message: 'You cannot do this. You are blocked.'
       };
+    }
 
-    // Check if users are friends
-    if (status && secondUser.friends && secondUser.friends.includes(id))
+    if (status && (secondUser.friends ?? []).includes(id)) {
       return {
         statusCode: '406',
         message: 'You are already friends.'
       };
-    if (status && secondUser.requests && secondUser.requests.includes(id))
+    }
+    if (status && (secondUser.requests ?? []).includes(id)) {
       return {
         statusCode: '409',
         message: 'You already sent a request to this user.'
       };
+    }
 
     if (status) {
-      User.update(
-        { requests: sequelize.fn('array_append', sequelize.col('requests'), id) },
-        { where: { id:otherId } }
+      await User.update(
+        { requests: appendUuid('requests', id) },
+        { where: { id: otherId } }
       );
     } else {
-      User.update(
-        { requests: sequelize.fn('array_remove', sequelize.col('requests'), id) },
-        { where: { id:otherId } }
+      await User.update(
+        { requests: removeUuid('requests', id) },
+        { where: { id: otherId } }
       );
     }
 
@@ -188,59 +206,41 @@ export class UserService {
   }
 
   async getBlocked({ id }) {
-    try {
-      const blocked: User[] = [];
-      const blockedIds = (await User.findByPk(id)).blocked;
-
-      for (let i = 0; i < blockedIds.length; i++) {
-        const user = await User.findByPk(blockedIds[i]);
-        blocked.push(user);
-      }
-
-      return {
-        statusCode: '200',
-        blocked
-      };
-    } catch {
-      return {
-        statusCode: '404',
-        message: 'Blocked not found.'
-      };
+    const user = await User.findByPk(id);
+    if (!user) {
+      return { statusCode: '404', message: 'Blocked not found.' };
     }
+
+    return {
+      statusCode: '200',
+      blocked: await this.usersByIds(user.blocked)
+    };
   }
 
   async setBlocked({ id, otherId, status }) {
     const firstUser = await this.findById(id);
     const secondUser = await this.findById(otherId);
 
-    // Check if user exists
     if (!firstUser || !secondUser) throw new NotFoundException('User not found.');
 
-    // Check if user is blocked
-    if (status && firstUser.blocked && firstUser.blocked.includes(otherId))
+    if (status && (firstUser.blocked ?? []).includes(otherId)) {
       return {
         statusCode: '409',
         message: 'This user has already been blocked.'
       };
-
-    this.setRequest({ id, otherId, status: false });
+    }
 
     if (status) {
       await this.setFriend({ id, otherId, status: false });
       await this.setRequest({ id, otherId, status: false });
-
-      User.update(
-        { blocked: sequelize.fn('array_append', sequelize.col('blocked'), otherId) },
-        {
-          where: { id }
-        }
+      await User.update(
+        { blocked: appendUuid('blocked', otherId) },
+        { where: { id } }
       );
     } else {
-      User.update(
-        { blocked: sequelize.fn('array_remove', sequelize.col('blocked'), otherId) },
-        {
-          where: { id }
-        }
+      await User.update(
+        { blocked: removeUuid('blocked', otherId) },
+        { where: { id } }
       );
     }
 

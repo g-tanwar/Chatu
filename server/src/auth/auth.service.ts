@@ -12,19 +12,17 @@ export class AuthService {
     const user = await this.userService.findByEmail(email);
     if (!user) throw new NotFoundException();
 
-    const same = await bcrypt.compare(password, user.password);
-    if (same) {
-      const { password, ...result } = user;
-      return result;
-    }
-    return null;
+    const same = await bcrypt.compare(password, user.getDataValue('password'));
+    if (!same) return null;
+    return user;
   }
 
-  async login({ dataValues }) {
+  async login(user: { dataValues?: { id: string; username: string; image: string }; id?: string; username?: string; image?: string }) {
+    const values = user.dataValues ?? user;
     const payload = {
-      id: dataValues.id,
-      username: dataValues.username,
-      image: dataValues.image
+      id: values.id,
+      username: values.username,
+      image: values.image
     };
     return {
       statusCode: '200',

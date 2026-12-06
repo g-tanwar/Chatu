@@ -10,6 +10,7 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import BasicButton from "../../../components/buttons/BasicButton";
 import PasswordInput from "../../../components/inputs/PasswordInput";
 import { logOut, setUser } from "../../../redux/features/authSlice";
+import { disconnectSocket } from "../../../lib/socket";
 import { logIn } from "../../../services/authService";
 import { getUser } from "../../../services/userService";
 
@@ -53,7 +54,7 @@ const Relogin: FC<Props> = ({ id, setIsFormOpen, setLastId }) => {
         image
       }));
       return setTimeout(() => {
-        navigate('/');
+        navigate('/home');
       }, 2000);
     }
 
@@ -71,6 +72,7 @@ const Relogin: FC<Props> = ({ id, setIsFormOpen, setLastId }) => {
   const handleClickChange = () => {
     Cookies.remove('access_token');
     Cookies.remove('last_user');
+    disconnectSocket();
     dispatch(logOut());
     setLastId('');
   }

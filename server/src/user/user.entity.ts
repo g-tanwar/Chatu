@@ -3,23 +3,32 @@ import {
   Column,
   Model,
   PrimaryKey,
-  HasMany,
   DataType,
   Default,
   BeforeCreate,
-  Unique
+  Unique,
+  Scopes
 } from 'sequelize-typescript';
 import * as bcrypt from 'bcryptjs';
 
-@Table({ createdAt: false, updatedAt: false })
+@Scopes(() => ({
+  withPassword: {}
+}))
+@Table({
+  createdAt: false,
+  updatedAt: false,
+  defaultScope: {
+    attributes: { exclude: ['password'] }
+  }
+})
 export class User extends Model {
   @PrimaryKey
-  @Default(DataType.UUIDV4())
+  @Default(DataType.UUIDV4)
   @Column(DataType.UUID)
   public id: string;
 
   @Unique
-  @Column(DataType.STRING('100'))
+  @Column(DataType.STRING(100))
   public email: string;
 
   @Unique
@@ -36,21 +45,24 @@ export class User extends Model {
   @Column(DataType.STRING)
   public image: string;
 
+  @Default([])
   @Column(DataType.ARRAY(DataType.UUID))
   public friends: Array<string>;
 
+  @Default([])
   @Column(DataType.ARRAY(DataType.UUID))
   public blocked: Array<string>;
 
+  @Default([])
   @Column(DataType.ARRAY(DataType.UUID))
   public requests: Array<string>;
 
   @BeforeCreate
   static async hashPassword(user: User) {
-    if (user) {
+    if (user?.getDataValue('password')) {
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(user.getDataValue('password'), salt);
-      return user.setDataValue('password', hashedPassword);
+      user.setDataValue('password', hashedPassword);
     }
   }
 }

@@ -1,64 +1,87 @@
 import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
 
 import PageInfo from '../../components/layout/ContentArea/PageInfo';
 import Spinner from '../../components/loading/Spinner';
 import useChatScroll from '../../hooks/useChatScroll';
-import socket from '../../lib/socket';
+import socket, { connectSocket } from '../../lib/socket';
 import { RootState } from '../../redux/store';
 import { getChannel } from '../../services/channelService';
 import { getMessagesByChannel } from '../../services/messageService';
 import ChatInput from './components/ChatInput';
 import Message from './components/Message';
-import { setRefresh } from '../../redux/features/channelSlice';
-import { HiUser } from 'react-icons/hi';
 
 const Chat = () => {
   const user = useSelector((state: RootState) => state.auth.user);
   const location = useLocation();
-  const dispatch = useDispatch();
 
   const [channel, setChannel] = useState<Channel>();
   const [messages, setMessages] = useState<Message[]>();
   const [isPending, setIsPending] = useState<boolean>(false);
-  const [isBotTyping, setIsBotTyping] = useState<boolean>(false);
+  const [typingUser, setTypingUser] = useState<string | null>(null);
   const ref = useChatScroll(messages);
 
   useEffect(() => {
-    if (!location.state?.channelId) return;
+    if (!location.state?.channelId || !user?.id) return;
+    let active = true;
     setIsPending(true);
 
-    const fetchChannel = async () => {
-      const result = await getChannel(location.state?.channelId);
-      setChannel(result.channel);
-    }
-
-    const fetchMessages = async () => {
-      const result = await getMessagesByChannel(location.state?.channelId);
-      setMessages(result);
-      setIsPending(false);
+    const load = async () => {
+      try {
+        const [channelResult, messageResult] = await Promise.all([
+          getChannel(location.state?.channelId),
+          getMessagesByChannel(location.state?.channelId)
+        ]);
+        if (!active) return;
+        setChannel(channelResult.channel);
+        setMessages(Array.isArray(messageResult) ? messageResult : []);
+      } finally {
+        if (active) setIsPending(false);
+      }
     };
 
-    if (user?.id) {
-      fetchMessages();
-      fetchChannel();
-    }
+    load();
+    return () => {
+      active = false;
+    };
   }, [location.state?.channelId, user?.id]);
 
   useEffect(() => {
-    socket.on('chat', (data) => {
-      if (data.channelId === channel?.id) setMessages((prev: any) => [...prev, data]);
-      setIsBotTyping(false);
-      dispatch(setRefresh());
-    });
+    if (!channel?.id) return;
+    connectSocket();
+    socket.emit('join', channel.id);
+
+    const onChat = (data: Message & { channelId?: string }) => {
+      if (data.channelId !== channel.id) return;
+      setTypingUser((current) => (data.userId === user?.id ? current : null));
+      setMessages((prev) => {
+        const list = prev ?? [];
+        if (data.id && list.some((item) => item.id === data.id)) return list;
+        return [...list, data];
+      });
+    };
+
+    const onTyping = (data: { channelId: string; userId: string; username: string }) => {
+      if (data.channelId !== channel.id || data.userId === user?.id) return;
+      setTypingUser(data.username);
+    };
+
+    const onStopTyping = (data: { channelId: string; userId: string }) => {
+      if (data.channelId !== channel.id || data.userId === user?.id) return;
+      setTypingUser(null);
+    };
+
+    socket.on('chat', onChat);
+    socket.on('typing', onTyping);
+    socket.on('stopTyping', onStopTyping);
 
     return () => {
-      socket.off('chat');
-      socket.removeListener('chat')
-    }
-  }, [channel?.id, dispatch]);
+      socket.off('chat', onChat);
+      socket.off('typing', onTyping);
+      socket.off('stopTyping', onStopTyping);
+    };
+  }, [channel?.id, user?.id]);
 
   return (
     <section className='h-full flex flex-col overflow-hidden'>
@@ -95,19 +118,19 @@ const Chat = () => {
             ?
             (messages && messages.length > 0)
               ?
-              messages.map((message, index) => {
-                return <Message key={index} message={message} />
+              messages.map((message) => {
+                return <Message key={message.id} message={message} />
               })
               :
               <p className='bg-neutral-800/80 border border-neutral-700/50 p-4 m-4 rounded-xl text-center text-sm text-neutral-400 shadow-inner'>Send a message to start chatting.</p>
             :
             <Spinner size='lg' />
         }
-        {isBotTyping && (
+        {typingUser && (
           <div className="flex w-full mb-6 justify-start fade-in-up">
             <div className="flex-shrink-0 mr-3 mt-auto mb-5">
-              <div className="w-8 h-8 rounded-full bg-neutral-700 border border-neutral-600 flex items-center justify-center text-neutral-400 shadow-sm">
-                <HiUser className="text-xl" />
+              <div className="w-8 h-8 rounded-full bg-neutral-700 border border-neutral-600 flex items-center justify-center text-neutral-400 shadow-sm text-xs font-semibold">
+                {typingUser.slice(0, 1).toUpperCase()}
               </div>
             </div>
             <div className="relative group max-w-[75%] flex flex-col items-start">
@@ -116,12 +139,12 @@ const Chat = () => {
                 <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
                 <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
               </div>
-              <span className="text-[11px] text-neutral-500 mt-1.5 mx-1 font-medium">Bot is typing...</span>
+              <span className="text-[11px] text-neutral-500 mt-1.5 mx-1 font-medium">{typingUser} is typing...</span>
             </div>
           </div>
         )}
       </div>
-      <ChatInput channelId={channel?.id!} setMessages={setMessages} setIsBotTyping={setIsBotTyping} />
+      <ChatInput channelId={channel?.id!} />
     </section>
   )
 }

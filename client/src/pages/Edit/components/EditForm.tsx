@@ -8,6 +8,7 @@ import { uploadUserImage } from '../../../services/userService';
 import Participants from './Participants';
 import { updateChannel } from '../../../services/channelService';
 import { setRefresh } from '../../../redux/features/channelSlice';
+import { resultMessage } from '../../../utils/apiResult';
 
 
 type Props = {
@@ -55,7 +56,7 @@ const EditForm: FC<Props> = ({ channel, participants, setParticipants, admins, s
             });
         }
 
-        toast.error(message, {
+        toast.error(resultMessage({ message }, 'Could not update the channel.'), {
             duration: 3000,
             position: 'bottom-center',
             style: {

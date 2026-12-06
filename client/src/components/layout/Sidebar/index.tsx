@@ -8,9 +8,13 @@ import ChannelBox from './ChannelBox';
 import Searchbar from './Searchbar';
 import UserBox from './UserBox'
 import Spinner from '../../loading/Spinner';
+import socket, { connectSocket, disconnectSocket } from '../../../lib/socket';
+import { setRefresh } from '../../../redux/features/channelSlice';
+import { useDispatch } from 'react-redux';
 
 const Sidebar = () => {
     const location = useLocation();
+    const dispatch = useDispatch();
     const { user } = useSelector((state: RootState) => state.auth);
     const { refresh } = useSelector((state: RootState) => state.channel);
     const [channels, setChannels] = useState<Channel[]>([]);
@@ -40,13 +44,29 @@ const Sidebar = () => {
             setChannels([]);
             setLastMessages([]);
             setIsPending(false);
+            disconnectSocket();
         }
     }, [user?.id, refresh]);
+
+    useEffect(() => {
+        if (!user?.id) return;
+        connectSocket();
+        const onChat = () => dispatch(setRefresh());
+        socket.on('chat', onChat);
+        return () => {
+            socket.off('chat', onChat);
+        };
+    }, [user?.id, dispatch]);
+
+    useEffect(() => {
+        if (!user?.id) return;
+        channels.forEach((channel) => socket.emit('join', channel.id));
+    }, [channels, user?.id]);
 
     return (
         <aside className={
             `bg-white/60 dark:bg-black/20 backdrop-blur-md border-r border-black/5 dark:border-white/5 w-full md:w-80 lg:w-96 flex-shrink-0 flex flex-col h-full overflow-hidden transition-all duration-300
-                ${location.pathname === '/' ? 'block' : 'hidden md:flex'} 
+                ${location.pathname === '/home' ? 'flex' : 'hidden md:flex'} 
             `}
         >
             <UserBox />

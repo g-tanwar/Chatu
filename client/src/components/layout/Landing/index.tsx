@@ -5,7 +5,7 @@ import Footer from './footer'
 
 const LandingLayout: FC = () => {
   return (
-    <div className="min-h-full flex flex-col bg-transparent text-neutral-800 dark:text-white transition-colors duration-300">
+    <div className="h-[100dvh] overflow-y-auto flex flex-col bg-neutral-50 dark:bg-black text-neutral-800 dark:text-white transition-colors duration-300">
       <Navbar />
       <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8 py-8 overflow-y-auto scrollbar-hide">
         <Outlet />

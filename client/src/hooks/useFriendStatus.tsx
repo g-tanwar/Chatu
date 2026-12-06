@@ -20,14 +20,16 @@ const useFriendStatus = (id: string) => {
         setIsPending(false);
     }, [user?.id, id]);
 
-    const addFriend = () => {
-        setFriend(user?.id!, id, true);
-        setIsFriend(true);
+    const addFriend = async () => {
+        const result = await setFriend(user?.id!, id, true);
+        if (String(result?.statusCode) === '200') setIsFriend(true);
+        return result;
     }
 
-    const removeFriend = () => {
-        setFriend(user?.id!, id, false);
-        setIsFriend(false);
+    const removeFriend = async () => {
+        const result = await setFriend(user?.id!, id, false);
+        if (String(result?.statusCode) === '200') setIsFriend(false);
+        return result;
     }
 
     return { isPending, isFriend, addFriend, removeFriend };

@@ -11,8 +11,8 @@ import { MdAddToPhotos } from 'react-icons/md';
 import { BsFillSunFill, BsFillMoonFill } from 'react-icons/bs';
 
 import { RootState } from '../../../redux/store'
-import { logOut } from '../../../redux/features/authSlice';
 import { getUser } from '../../../services/userService';
+import { endSession } from '../../../utils/session';
 
 const UserBox = () => {
   const navigate = useNavigate();
@@ -89,7 +89,10 @@ const UserBox = () => {
           </button>
           <button
             className='w-full hover:bg-neutral-600 dark:hover:bg-neutral-700 duration-200 p-3 px-8 flex items-center'
-            onClick={() => dispatch(logOut())}
+            onClick={() => {
+              endSession(dispatch);
+              navigate('/login');
+            }}
           >
             <FiLogOut className='mr-3' />
             Logout

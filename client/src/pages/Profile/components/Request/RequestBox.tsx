@@ -12,6 +12,7 @@ import useBlockStatus from '../../../../hooks/useBlockStatus';
 import useFriendStatus from '../../../../hooks/useFriendStatus';
 import { RootState } from '../../../../redux/store';
 import { setRequest } from '../../../../services/userService';
+import { isOk, resultMessage, toastApi } from '../../../../utils/apiResult';
 
 type Props = {
     request: User;
@@ -25,11 +26,10 @@ const RequestBox: FC<Props> = ({ request, setTrigger }) => {
     const { addFriend } = useFriendStatus(request.id);
 
     const handleAccept = async () => {
-        const { statusCode, message } = await setRequest(user?.id!, request.id, false);
+        const result = await setRequest(user?.id!, request.id, false);
 
-        if (statusCode === '200') {
-            addFriend();
-            toast.success('Friend added successfully.', {
+        if (!isOk(result)) {
+            return toast.error(resultMessage(result), {
                 duration: 3000,
                 position: 'bottom-center',
                 style: {
@@ -37,17 +37,11 @@ const RequestBox: FC<Props> = ({ request, setTrigger }) => {
                     color: '#fff'
                 }
             });
-            return setTrigger(prev => !prev);
         }
 
-        return toast.error(message, {
-            duration: 3000,
-            position: 'bottom-center',
-            style: {
-                backgroundColor: '#353535',
-                color: '#fff'
-            }
-        });
+        const friendResult = await addFriend();
+        if (!toastApi(friendResult, 'Friend added successfully.')) return;
+        return setTrigger(prev => !prev);
     };
 
     const handleDecline = async () => {
@@ -55,28 +49,14 @@ const RequestBox: FC<Props> = ({ request, setTrigger }) => {
         return setTrigger(prev => !prev);
     };
 
-    const handleBlock = () => {
-        addBlock();
-        return toast.success('User blocked successfully.', {
-            duration: 3000,
-            position: 'bottom-center',
-            style: {
-                backgroundColor: '#353535',
-                color: '#fff'
-            }
-        });
+    const handleBlock = async () => {
+        const result = await addBlock();
+        toastApi(result, 'User blocked successfully.');
     };
 
-    const handleUnblock = () => {
-        removeBlock();
-        return toast.success('User unblocked successfully.', {
-            duration: 3000,
-            position: 'bottom-center',
-            style: {
-                backgroundColor: '#353535',
-                color: '#fff'
-            }
-        });
+    const handleUnblock = async () => {
+        const result = await removeBlock();
+        toastApi(result, 'User unblocked successfully.');
     }
 
     return (

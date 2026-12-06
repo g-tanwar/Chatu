@@ -1,11 +1,12 @@
 import { FC } from "react";
-import { toast, Toaster } from "react-hot-toast";
+import { Toaster } from "react-hot-toast";
 import { BiBlock } from "react-icons/bi";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import { useNavigate } from "react-router-dom";
 import IconButton from "../../../../components/buttons/IconButton";
 
 import useBlockStatus from "../../../../hooks/useBlockStatus";
+import { toastApi } from "../../../../utils/apiResult";
 
 type Props = {
     blocked: User;
@@ -15,30 +16,14 @@ const BlockedBox: FC<Props> = ({ blocked }) => {
     const navigate = useNavigate();
     const { isPending, isBlocked, addBlock, removeBlock } = useBlockStatus(blocked.id);
 
-    const handleBlock = () => {
-        addBlock();
-
-        return toast.success('User blocked successfully.', {
-            duration: 3000,
-            position: 'bottom-center',
-            style: {
-                backgroundColor: '#353535',
-                color: '#fff'
-            }
-        });
+    const handleBlock = async () => {
+        const result = await addBlock();
+        toastApi(result, 'User blocked successfully.');
     };
 
-    const handleUnblock = () => {
-        removeBlock();
-
-        return toast.success('User unblocked successfully.', {
-            duration: 3000,
-            position: 'bottom-center',
-            style: {
-                backgroundColor: '#353535',
-                color: '#fff'
-            }
-        });
+    const handleUnblock = async () => {
+        const result = await removeBlock();
+        toastApi(result, 'User unblocked successfully.');
     };
 
     return (

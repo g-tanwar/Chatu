@@ -38,16 +38,16 @@ const ProfileEdit = () => {
             try {
                 const secureUrl = await uploadUserImage(e.target.image.files[0]);
                 const res = await updateUser(user?.id!, { username, about, image: secureUrl });
-                statusCode = res.statusCode;
-                message = res.message;
+                statusCode = String(res.statusCode);
+                message = Array.isArray(res.message) ? res.message.join(' ') : res.message;
             } catch (err: any) {
                 statusCode = '500';
                 message = 'Failed to upload image. Please try a smaller file.';
             }
         } else {
             const res = await updateUser(user?.id!, { username, about });
-            statusCode = res.statusCode;
-            message = res.message;
+            statusCode = String(res.statusCode);
+            message = Array.isArray(res.message) ? res.message.join(' ') : res.message;
         }
 
         if (statusCode === '200') {

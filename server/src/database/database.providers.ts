@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { Sequelize } from 'sequelize-typescript';
 import { Channel } from 'src/channel/channel.entity';
 import { Message } from 'src/message/message.entity';
@@ -6,24 +7,37 @@ import { User } from 'src/user/user.entity';
 export const databaseProviders = [
   {
     provide: 'SEQUELIZE',
-    useFactory: async () => {
+    inject: [ConfigService],
+    useFactory: async (config: ConfigService) => {
+      const required = ['DB_HOST', 'DB_PORT', 'DB_USER', 'DB_PASSWORD', 'DB_NAME'] as const;
+      const missing = required.filter((key) => !config.get<string>(key));
+      if (missing.length) {
+        throw new Error(`Missing database environment: ${missing.join(', ')}`);
+      }
+
+      const ssl = config.get<string>('DB_SSL') === 'true';
       const sequelize = new Sequelize({
         dialect: 'postgres',
-        host: 'dpg-d7gi3lnlk1mc73c58eeg-a.oregon-postgres.render.com',
-        port: 5432,
-        username: 'chatu_y3x4_user',
-        password:  process.env.DB_PASSWORD,
-        database: 'chatu_y3x4',
-        dialectOptions: {
-          ssl: {
-            require: true,
-            rejectUnauthorized: false
-          }
-        },
-        logging: false,
+        host: config.get<string>('DB_HOST'),
+        port: Number(config.get<string>('DB_PORT')),
+        username: config.get<string>('DB_USER'),
+        password: config.get<string>('DB_PASSWORD'),
+        database: config.get<string>('DB_NAME'),
+        dialectOptions: ssl
+          ? {
+              ssl: {
+                require: true,
+                rejectUnauthorized: false
+              }
+            }
+          : undefined,
+        logging: false
       });
+
       sequelize.addModels([User, Message, Channel]);
-      await sequelize.sync();
+      if (config.get<string>('DB_SYNC') === 'true') {
+        await sequelize.sync();
+      }
       return sequelize;
     }
   }

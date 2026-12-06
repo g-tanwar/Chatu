@@ -14,6 +14,7 @@ import { RootState } from "../../../../redux/store";
 import { createChannel } from "../../../../services/channelService";
 import checkIsChannelExist from "../../../../utils/checkIsChannelExist";
 import { setRefresh } from "../../../../redux/features/channelSlice";
+import { isOk, resultMessage, toastApi } from "../../../../utils/apiResult";
 
 type Props = {
     friend: User;
@@ -26,52 +27,24 @@ const FriendBox: FC<Props> = ({ friend }) => {
     const { isPending, isFriend, addFriend, removeFriend } = useFriendStatus(friend.id);
     const { isBlocked, addBlock, removeBlock } = useBlockStatus(friend.id);
 
-    const handleAdd = () => {
-        addFriend();
-        return toast.success('Friend added successfully.', {
-            duration: 3000,
-            position: 'bottom-center',
-            style: {
-                backgroundColor: '#353535',
-                color: '#fff'
-            }
-        });
+    const handleAdd = async () => {
+        const result = await addFriend();
+        toastApi(result, 'Friend added successfully.');
     }
 
-    const handleRemove = () => {
-        removeFriend();
-        return toast.success('Friend removed successfully.', {
-            duration: 3000,
-            position: 'bottom-center',
-            style: {
-                backgroundColor: '#353535',
-                color: '#fff'
-            }
-        });
+    const handleRemove = async () => {
+        const result = await removeFriend();
+        toastApi(result, 'Friend removed successfully.');
     };
 
     const handleBlock = async () => {
-        addBlock();
-        return toast.success('User blocked successfully.', {
-            duration: 3000,
-            position: 'bottom-center',
-            style: {
-                backgroundColor: '#353535',
-                color: '#fff'
-            }
-        });
+        const result = await addBlock();
+        toastApi(result, 'User blocked successfully.');
     };
 
     const handleUnBlock = async () => {
-        removeBlock();
-        return toast.success('User unblocked successfully.', {
-            duration: 3000,
-            position: 'bottom-center',
-            style: {
-                backgroundColor: '#353535',
-                color: '#fff'
-            }
-        });
+        const result = await removeBlock();
+        toastApi(result, 'User unblocked successfully.');
     };
 
     const handleClickMessage = async () => {
@@ -79,15 +52,26 @@ const FriendBox: FC<Props> = ({ friend }) => {
 
         if (channelId) return navigate('/chat', { state: { channelId } });
 
-        const { statusCode, channel } = await createChannel({
+        const result = await createChannel({
             participants: [
                 user?.id,
                 friend.id
             ]
         });
 
-        dispatch(setRefresh());
-        if (statusCode === '201') return navigate('/chat', { state: { channelId: channel.id } });
+        if (isOk(result, ['201'])) {
+            dispatch(setRefresh());
+            return navigate('/chat', { state: { channelId: result.channel.id } });
+        }
+
+        toast.error(resultMessage(result, 'Could not open the chat.'), {
+            duration: 3000,
+            position: 'bottom-center',
+            style: {
+                backgroundColor: '#353535',
+                color: '#fff'
+            }
+        });
     };
 
     return (

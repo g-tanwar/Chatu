@@ -11,6 +11,10 @@ node_modules/
 
 # production
 /build
+client/build/
+
+# logs
+server.log
 
 # misc
 .DS_Store
