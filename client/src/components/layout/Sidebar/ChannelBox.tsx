@@ -6,7 +6,7 @@ import { useSelector } from 'react-redux';
 import { useDispatch } from 'react-redux';
 
 import { getUser } from '../../../services/userService';
-import { setLastSeen, setSelectedChannel } from '../../../redux/features/channelSlice';
+import { markChannelOpened } from '../../../redux/features/channelSlice';
 import { RootState } from '../../../redux/store';
 
 type Props = {
@@ -19,10 +19,13 @@ type Props = {
 const ChannelBox: FC<Props> = ({ channel, userId, lastMessage, search }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { selectedChannel, lastSeen, refresh } = useSelector((state: RootState) => state.channel);
+  const { selectedChannel, openedAt, refresh } = useSelector((state: RootState) => state.channel);
   const [blockList, setBlockList] = useState<string[]>([]);
   const [otherUser, setOtherUser] = useState<User>();
-  const [isUnseen, setIsUnseen] = useState(false);
+  const opened = openedAt?.[channel.id];
+  const isUnseen = !!lastMessage
+    && lastMessage.userId !== userId
+    && (!opened || moment(lastMessage.createdAt).isAfter(moment(opened)));
 
   useEffect(() => {
     const fetchOtherUser = async () => {
@@ -36,25 +39,19 @@ const ChannelBox: FC<Props> = ({ channel, userId, lastMessage, search }) => {
       setBlockList(result.user.blocked);
     }
 
-    if (moment(lastSeen).diff(moment.utc(channel.updatedAt)) < 0 && lastMessage?.userId !== userId) setIsUnseen(true);
     if (channel.participants.length === 2 && !channel.name) {
       fetchOtherUser();
       fetchBlocked();
     }
 
-  }, [channel, userId, selectedChannel, lastSeen, lastMessage?.userId, refresh]);
+  }, [channel, userId, refresh]);
 
   const handleClickChannel = () => {
-    const now = new Date().toISOString();
-    dispatch(setLastSeen({
-      lastSeen: now,
+    dispatch(markChannelOpened({
+      channelId: channel.id,
+      at: new Date().toISOString()
     }));
 
-    dispatch(setSelectedChannel({
-      channelId: channel.id
-    }));
-
-    setIsUnseen(false);
     return navigate('/chat', { state: { channelId: channel.id } })
   }
 
@@ -65,6 +62,7 @@ const ChannelBox: FC<Props> = ({ channel, userId, lastMessage, search }) => {
       onClick={handleClickChannel}
       className={`
             w-full items-center p-3 border-b border-black/5 dark:border-white/5 hover:bg-black/5 dark:hover:bg-white/5 transition-all duration-300 cursor-pointer
+            ${selectedChannel === channel.id ? 'bg-indigo-500/10' : ''}
             ${search
                 ?
                 (
@@ -145,9 +143,7 @@ const ChannelBox: FC<Props> = ({ channel, userId, lastMessage, search }) => {
         {
           isUnseen
           &&
-          <div className='bg-cyan-500 rounded-full w-6 h-6 mx-auto text-center'>
-            !
-          </div>
+          <div className='bg-cyan-500 rounded-full w-2.5 h-2.5 mx-auto mt-2' />
         }
       </div>
     </div>

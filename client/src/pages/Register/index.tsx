@@ -9,27 +9,29 @@ const Register = () => {
   const [isFormOpen, setIsFormOpen] = useState<boolean>(true);
 
   return (
-    <div className='flex justify-center items-center w-full h-[100vh]'>
-      <div className='py-10 md:py-5 w-full h-full sm:h-auto sm:w-[400px] bg-neutral-800 shadow-lg rounded-md text-white'>
-        {
-          isFormOpen
-            ?
-            <>
-              <div className='w-full border-b border-neutral-700 hidden sm:flex justify-center pb-8'>
-                <div className="w-20 h-20 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                  <HiChatAlt2 className="text-white text-4xl" />
+    <div className="h-[100dvh] overflow-y-auto bg-gradient-to-br from-neutral-50 via-neutral-100 to-neutral-200 dark:from-neutral-900 dark:via-neutral-950 dark:to-black">
+      <div className="min-h-full flex items-center justify-center p-4 py-8">
+        <div className="w-full max-w-md rounded-3xl border border-white/10 bg-neutral-900/95 shadow-2xl shadow-indigo-500/10 backdrop-blur-md px-3 py-8 text-white">
+          {
+            isFormOpen
+              ?
+              <>
+                <div className="flex flex-col items-center pb-2">
+                  <div className="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <HiChatAlt2 className="text-white text-3xl" />
+                  </div>
+                  <h1 className="text-2xl font-semibold mt-4">Create your account</h1>
                 </div>
-              </div>
-              <h1 className='text-3xl font-semibold text-center sm:hidden mb-10'>Create Account</h1>
-              <RegisterForm setIsFormOpen={setIsFormOpen} />
-              <div className='text-center mb-3'>
-                <Divider />
-                <Link className='hover:text-neutral-300 duration-200' to='/login'>Have an account? Login</Link>
-              </div>
-            </>
-            :
-            <FormSuccess message='Account created' redirectTo='login' />
-        }
+                <RegisterForm setIsFormOpen={setIsFormOpen} />
+                <div className="text-center mb-3">
+                  <Divider />
+                  <Link className="text-neutral-200 hover:text-white duration-200" to="/login">Have an account? Login</Link>
+                </div>
+              </>
+              :
+              <FormSuccess message="Account created" redirectTo="login" />
+          }
+        </div>
       </div>
     </div>
   );

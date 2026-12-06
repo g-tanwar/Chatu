@@ -1,9 +1,19 @@
 import { PayloadAction, createSlice } from '@reduxjs/toolkit';
-import Cookies from 'js-cookie';
+
+const OPENED_KEY = 'channel_opened_at';
+
+function readOpened(): Record<string, string> {
+  try {
+    const stored = JSON.parse(localStorage.getItem(OPENED_KEY) || '{}');
+    return stored && typeof stored === 'object' ? stored : {};
+  } catch {
+    return {};
+  }
+}
 
 var initialState = {
   selectedChannel: '',
-  lastSeen: Cookies.get('last_seen') || '',
+  openedAt: readOpened() as Record<string, string>,
   refresh: false
 };
 
@@ -11,9 +21,10 @@ export const channelSlice = createSlice({
   name: 'channel',
   initialState,
   reducers: {
-    setLastSeen: (state, action: PayloadAction<any>) => {
-      state.lastSeen = action.payload.lastSeen;
-      Cookies.set('last_seen', action.payload.lastSeen);
+    markChannelOpened: (state, action: PayloadAction<{ channelId: string; at: string }>) => {
+      state.selectedChannel = action.payload.channelId;
+      state.openedAt[action.payload.channelId] = action.payload.at;
+      localStorage.setItem(OPENED_KEY, JSON.stringify(state.openedAt));
     },
     setSelectedChannel: (state, action: PayloadAction<any>) => {
       state.selectedChannel = action.payload.channelId;
@@ -24,5 +35,5 @@ export const channelSlice = createSlice({
   }
 });
 
-export const { setLastSeen, setSelectedChannel, setRefresh } = channelSlice.actions;
+export const { markChannelOpened, setSelectedChannel, setRefresh } = channelSlice.actions;
 export default channelSlice.reducer;

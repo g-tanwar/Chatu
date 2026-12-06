@@ -49,7 +49,7 @@ const LandingHome = () => {
         {[
           { icon: <HiChatAlt2 className="text-3xl text-indigo-500" />, title: "Instant Chat", text: "Zero latency messaging inside your channels." },
           { icon: <HiUserGroup className="text-3xl text-purple-500" />, title: "Team Channels", text: "Create dedicated rooms for any topic or team." },
-          { icon: <HiOutlineShieldCheck className="text-3xl text-emerald-500" />, title: "Private Spaces", text: "Complete end-to-end privacy controls to maintain safety." },
+          { icon: <HiOutlineShieldCheck className="text-3xl text-emerald-500" />, title: "Your people", text: "Send friend requests, block someone, and keep chats inside channels you join." },
           { icon: <HiLightningBolt className="text-3xl text-amber-500" />, title: "Blazing Fast", text: "Optimized modern React UI rendering consistently." }
         ].map((feat, idx) => (
           <div key={idx} className="bg-white/50 dark:bg-neutral-800/40 backdrop-blur-sm p-6 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm hover:-translate-y-1 hover:shadow-xl transition-all duration-300 fade-in-up" style={{ animationDelay: `${0.1 * (idx + 1)}s` }}>

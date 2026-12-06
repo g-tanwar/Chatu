@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../redux/store';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { getChannelsByUser } from '../../../services/channelService';
 import ChannelBox from './ChannelBox';
@@ -94,7 +94,13 @@ const Sidebar = () => {
                                     )
                                 })
                                 :
-                                <p className='text-neutral-500 text-center mt-3'>Create a channel now and start chatting.</p>
+                                <div className='px-4 mt-6 text-center'>
+                                    <p className='text-neutral-500'>No conversations yet.</p>
+                                    <div className='flex flex-col gap-2 mt-4'>
+                                        <Link to='/addfriend' className='bg-indigo-600 text-white rounded-xl px-4 py-2.5 font-medium hover:bg-indigo-500'>Add a friend</Link>
+                                        <Link to='/create' className='rounded-xl px-4 py-2.5 font-medium border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5'>New channel</Link>
+                                    </div>
+                                </div>
                         )
                 }
             </div>

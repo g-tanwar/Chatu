@@ -1,19 +1,29 @@
-import { useEffect, useState } from 'react'
-import { useSelector } from 'react-redux';
+import { Fragment, useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
+import moment from 'moment';
 
 import PageInfo from '../../components/layout/ContentArea/PageInfo';
 import Spinner from '../../components/loading/Spinner';
 import useChatScroll from '../../hooks/useChatScroll';
 import socket, { connectSocket } from '../../lib/socket';
+import { markChannelOpened } from '../../redux/features/channelSlice';
 import { RootState } from '../../redux/store';
 import { getChannel } from '../../services/channelService';
 import { getMessagesByChannel } from '../../services/messageService';
 import ChatInput from './components/ChatInput';
 import Message from './components/Message';
 
+const dayLabel = (value: string | Date) => {
+  const day = moment(value);
+  if (day.isSame(moment(), 'day')) return 'Today';
+  if (day.isSame(moment().subtract(1, 'day'), 'day')) return 'Yesterday';
+  return day.format('DD MMM');
+};
+
 const Chat = () => {
   const user = useSelector((state: RootState) => state.auth.user);
+  const dispatch = useDispatch();
   const location = useLocation();
 
   const [channel, setChannel] = useState<Channel>();
@@ -42,10 +52,14 @@ const Chat = () => {
     };
 
     load();
+    dispatch(markChannelOpened({
+      channelId: location.state.channelId,
+      at: new Date().toISOString()
+    }));
     return () => {
       active = false;
     };
-  }, [location.state?.channelId, user?.id]);
+  }, [location.state?.channelId, user?.id, dispatch]);
 
   useEffect(() => {
     if (!channel?.id) return;
@@ -54,6 +68,10 @@ const Chat = () => {
 
     const onChat = (data: Message & { channelId?: string }) => {
       if (data.channelId !== channel.id) return;
+      dispatch(markChannelOpened({
+        channelId: channel.id,
+        at: new Date().toISOString()
+      }));
       setTypingUser((current) => (data.userId === user?.id ? current : null));
       setMessages((prev) => {
         const list = prev ?? [];
@@ -81,7 +99,7 @@ const Chat = () => {
       socket.off('typing', onTyping);
       socket.off('stopTyping', onStopTyping);
     };
-  }, [channel?.id, user?.id]);
+  }, [channel?.id, user?.id, dispatch]);
 
   return (
     <section className='h-full flex flex-col overflow-hidden'>
@@ -118,8 +136,22 @@ const Chat = () => {
             ?
             (messages && messages.length > 0)
               ?
-              messages.map((message) => {
-                return <Message key={message.id} message={message} />
+              messages.map((message, index) => {
+                const previous = messages[index - 1];
+                const showDate = !previous || !moment(message.createdAt).isSame(previous.createdAt, 'day');
+                const grouped = !!previous && previous.userId === message.userId && !showDate;
+                return (
+                  <Fragment key={message.id}>
+                    {showDate && (
+                      <div className='flex justify-center my-4'>
+                        <span className='text-xs text-neutral-500 bg-neutral-200/80 dark:bg-neutral-800 px-3 py-1 rounded-full'>
+                          {dayLabel(message.createdAt)}
+                        </span>
+                      </div>
+                    )}
+                    <Message message={message} grouped={grouped} />
+                  </Fragment>
+                );
               })
               :
               <p className='bg-neutral-800/80 border border-neutral-700/50 p-4 m-4 rounded-xl text-center text-sm text-neutral-400 shadow-inner'>Send a message to start chatting.</p>
